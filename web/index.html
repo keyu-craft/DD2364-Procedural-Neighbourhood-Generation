@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sketch streets and compare two ways to generate the same neighbourhood site.">
+  <title>Neighbourhood Studio</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="sketch.js"></script>
+  <script defer src="generator.js"></script>
+  <script defer src="map.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1>Neighbourhood Studio</h1>
+    <div class="method-switch" role="group" aria-label="Design method">
+      <button id="sketch-mode" type="button" aria-pressed="true">Sketch-guided</button>
+      <button id="parameter-mode" type="button" aria-pressed="false">Parameter-only</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="map-card" aria-labelledby="site-title">
+      <header class="map-header">
+        <div>
+          <div class="site-heading">
+            <h2 id="site-title">Site plan</h2>
+            <span class="site-size">120 × 86 m</span>
+          </div>
+          <p id="map-instructions">Drag to draw a primary road.</p>
+        </div>
+        <div class="map-header-actions">
+          <div class="segments" role="group" aria-label="Map view">
+            <button id="plan-view" type="button" aria-pressed="true">Plan</button>
+            <button id="volume-view" type="button" aria-pressed="false">3D</button>
+          </div>
+          <button id="generate" class="generate-button" type="submit" form="settings-form" disabled>Generate</button>
+        </div>
+      </header>
+
+      <p class="status" id="status" role="status"></p>
+      <div class="stage">
+        <canvas id="site" tabindex="0" aria-label="Neighbourhood drawing area"
+          aria-describedby="map-instructions keyboard-instructions">
+          Drawing and map display require canvas support.
+        </canvas>
+        <p id="keyboard-instructions" class="sr-only">In Sketch-guided Plan view, use arrow keys to move the cursor and Space to begin or finish a sketch.</p>
+      </div>
+
+      <div class="map-controls">
+        <ul class="legend" aria-label="Map legend">
+          <li><i class="swatch swatch-primary" aria-hidden="true"></i>Primary road</li>
+          <li><i class="swatch swatch-guide" aria-hidden="true"></i>First-level branch</li>
+          <li><i class="swatch swatch-secondary" aria-hidden="true"></i>Second-level branch</li>
+          <li><i class="swatch swatch-building" aria-hidden="true"></i>Building</li>
+        </ul>
+        <div class="edit-actions">
+          <button class="text-button" id="load-example" type="button">Load example</button>
+          <button class="text-button" id="undo" type="button">Undo stroke</button>
+          <button class="text-button" id="reset" type="button">Clear sketch</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="settings" aria-labelledby="settings-title">
+      <h2 id="settings-title">Generation settings</h2>
+      <form id="settings-form">
+        <div id="road-parameters" class="road-parameters" hidden>
+          <div class="road-heading">
+            <h3 id="road-geometry-title">Road geometry</h3>
+            <button id="restore-preset" class="text-button" type="button" disabled>Restore preset</button>
+          </div>
+          <fieldset id="road-fields" class="road-fields" aria-labelledby="road-geometry-title" aria-describedby="road-error" disabled>
+            <label class="road-field" for="main-road-shape">Main road shape</label>
+            <select id="main-road-shape">
+              <option value="straight">Straight</option>
+              <option value="polyline">Polyline</option>
+            </select>
+            <fieldset id="straight-road-fields" class="road-fields-grid road-subfields">
+              <legend class="sr-only">Straight road</legend>
+              <label>Centre X (m)<input id="road-x" type="number" min="0" max="120" step="1" value="60" required></label>
+              <label>Centre Z (m)<input id="road-z" type="number" min="0" max="86" step="1" value="46" required></label>
+              <label>Length (m)<input id="road-length" type="number" min="3" max="120" step="1" value="98" required></label>
+              <label>Angle (°)<input id="road-angle" type="number" min="-180" max="180" step="1" value="0" required aria-describedby="main-road-angle-note"></label>
+              <p id="main-road-angle-note" class="field-note">0° right · 90° down</p>
+            </fieldset>
+            <div id="polyline-fields" hidden>
+              <label class="road-field" for="primary-points">Main road points</label>
+              <p id="primary-points-note" class="field-note">One X, Z pair per line, in drawing order.</p>
+              <textarea id="primary-points" rows="4" spellcheck="false" aria-describedby="primary-points-note">22, 22
+98, 22
+22, 64
+98, 64</textarea>
+            </div>
+            <label class="road-field" for="first-level-specs">First-level branches</label>
+            <p id="branch-specs-note" class="field-note">One start distance (m), length (m), angle (°) per line. Measure from the start of the main road. Angle is relative to the road at that point.</p>
+            <textarea id="first-level-specs" rows="3" spellcheck="false" aria-describedby="branch-specs-note">18, 24, 90
+50, 20, -90
+82, 24, -90</textarea>
+            <p id="road-error" class="field-note road-error" role="status" hidden></p>
+          </fieldset>
+        </div>
+        <div class="range-field">
+          <div class="field-heading"><label for="density">Second-level density</label><output id="density-value" for="density">55%</output></div>
+          <input id="density" name="roadDensity" type="range" min="10" max="90" value="55">
+        </div>
+        <div class="range-field">
+          <div class="field-heading"><label for="spacing">Building spacing</label><output id="spacing-value" for="spacing">8 m</output></div>
+          <input id="spacing" name="buildingSpacing" type="range" min="5" max="18" value="8" aria-describedby="spacing-note">
+          <p id="spacing-note" class="field-note">Centre-to-centre distance.</p>
+        </div>
+        <div class="range-field">
+          <div class="field-heading"><label for="height">Building height</label><output id="height-value" for="height">12 m</output></div>
+          <input id="height" name="buildingHeight" type="range" min="4" max="24" value="12" aria-describedby="height-note">
+          <p id="height-note" class="field-note">Shown in 3D.</p>
+        </div>
+        <div class="seed-field">
+          <div class="field-heading">
+            <label for="seed">Random seed</label>
+            <input id="seed" name="seed" type="number" min="0" max="2147483647" step="1" value="42" required>
+          </div>
+        </div>
+
+      </form>
+      <p id="feature-counts" class="feature-counts">0 second-level branches · 0 buildings</p>
+      <details class="request-inspector">
+        <summary>Generation input</summary>
+        <pre id="generation-input" aria-label="Current generation input"></pre>
+      </details>
+    </aside>
+  </main>
+</body>
+</html>
