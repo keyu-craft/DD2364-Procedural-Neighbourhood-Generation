@@ -1,0 +1,75 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Studio.uss" />
+    <ui:VisualElement name="studio" class="studio">
+        <ui:VisualElement class="topbar">
+            <ui:Label text="Neighbourhood Studio" class="title" />
+            <ui:VisualElement class="row">
+                <ui:Button name="sketch-mode" text="Sketch-guided" />
+                <ui:Button name="parameter-mode" text="Parameter-only" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="workspace" class="workspace">
+            <ui:VisualElement class="card map-card">
+                <ui:VisualElement class="map-header">
+                    <ui:VisualElement class="map-heading">
+                        <ui:Label text="Site plan" class="heading" />
+                        <ui:Label name="instructions" class="muted" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="row">
+                        <ui:Button name="plan" text="Plan" />
+                        <ui:Button name="volume" text="3D" />
+                        <ui:Button name="generate" text="Generate" class="primary" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="map" class="map" />
+                <ui:Label name="status" text=" " class="status" />
+                <ui:VisualElement class="map-footer">
+                    <ui:VisualElement class="legend">
+                        <ui:Label text="● Main road" class="main-key" />
+                        <ui:Label text="● First-level branch" class="branch-key" />
+                        <ui:Label text="● Second-level branch" class="secondary-key" />
+                        <ui:Label text="■ Building" class="building-key" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="row">
+                        <ui:Button name="example" text="Load example" />
+                        <ui:Button name="undo" text="Undo stroke" />
+                        <ui:Button name="clear" text="Clear sketch" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:ScrollView class="card settings">
+                <ui:Label text="Generation settings" class="heading" />
+                <ui:VisualElement name="road-fields" class="road-fields">
+                    <ui:VisualElement class="section-title">
+                        <ui:Label text="Road geometry" class="subheading" />
+                        <ui:Button name="restore" text="Restore preset" />
+                    </ui:VisualElement>
+                    <ui:DropdownField name="shape" label="Main road shape" class="field" />
+                    <ui:VisualElement name="straight-fields">
+                        <ui:FloatField name="centre-x" label="Centre X (m)" is-delayed="true" class="field" />
+                        <ui:FloatField name="centre-z" label="Centre Z (m)" is-delayed="true" class="field" />
+                        <ui:FloatField name="length" label="Length (m)" is-delayed="true" class="field" />
+                        <ui:FloatField name="angle" label="Angle (°)" is-delayed="true" class="field" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="polyline-fields">
+                        <ui:Label text="Main road points" class="field-note" />
+                        <ui:Label text="One X, Z pair per line, in road order." class="muted note" />
+                        <ui:TextField name="points" multiline="true" class="coordinates" />
+                    </ui:VisualElement>
+                    <ui:Label text="First-level branches" class="field-note" />
+                    <ui:Label text="One start distance (m), length (m), angle (°) per line." class="muted note" />
+                    <ui:TextField name="branches" multiline="true" class="coordinates" />
+                    <ui:Label name="road-error" class="error" />
+                </ui:VisualElement>
+                <ui:Label name="density-label" class="field-note" />
+                <ui:SliderInt name="density" low-value="10" high-value="90" value="55" />
+                <ui:Label name="spacing-label" class="field-note" />
+                <ui:SliderInt name="spacing" low-value="5" high-value="18" value="8" />
+                <ui:Label name="height-label" class="field-note" />
+                <ui:SliderInt name="height" low-value="4" high-value="24" value="12" />
+                <ui:IntegerField name="seed" label="Random seed" value="42" is-delayed="true" class="field seed" />
+                <ui:Label name="counts" class="muted counts" />
+            </ui:ScrollView>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

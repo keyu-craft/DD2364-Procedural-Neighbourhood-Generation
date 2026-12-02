@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Neighbourhood Studio</title>
+  <style>
+    html, body { height: 100%; margin: 0; background: #f9f9fb; color: #242a3b; }
+    body { font: 16px system-ui, sans-serif; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #loading { position: absolute; inset: 0; display: grid; place-content: center; gap: .75rem; text-align: center; padding: 1rem; }
+    #loading[hidden], #progress[hidden] { display: none; }
+    #progress { width: min(18rem, 75vw); justify-self: center; accent-color: #263a63; }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1" aria-label="Neighbourhood Studio"></canvas>
+  <div id="loading">
+    <span id="status" role="status">Loading Neighbourhood Studio…</span>
+    <progress id="progress" max="1" value="0" aria-label="Loading progress"></progress>
+  </div>
+  <script>
+    const canvas = document.getElementById("unity-canvas");
+    const loading = document.getElementById("loading");
+    const progress = document.getElementById("progress");
+
+    function showError(error) {
+      document.getElementById("status").textContent = "Neighbourhood Studio could not load. Reload the page to try again.";
+      progress.hidden = true;
+      console.error(error);
+    }
+
+    const loader = document.createElement("script");
+    loader.src = "Build/c69ac521d10192279c467aa2e833e54b.loader.js";
+    loader.onerror = () => showError("Unity loader could not be downloaded.");
+    loader.onload = () => {
+      createUnityInstance(canvas, {
+        dataUrl: "Build/0163c384a0b1cadd2112c77a99512c3a.data",
+        frameworkUrl: "Build/0c251fbc40c97ec45dcabe3bf5849542.framework.js",
+        codeUrl: "Build/c7e8577236500da8fe2f99d859bd6d45.wasm",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "DD2364",
+        productName: "Neighbourhood Studio",
+        productVersion: "1.0",
+        devicePixelRatio: Math.min(1.5, window.devicePixelRatio || 1)
+      }, value => { progress.value = value; })
+        .then(() => { loading.hidden = true; })
+        .catch(showError);
+    };
+    document.body.appendChild(loader);
+  </script>
+</body>
+</html>
