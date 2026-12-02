@@ -21,7 +21,7 @@ namespace NeighbourhoodStudio
 
             for (int i = 0; i < graph.Edges.Count; i++)
             {
-                if (graph.Edges[i].Kind == RoadKind.Main)
+                if (graph.Edges[i].Kind == RoadKind.SketchedBranch)
                     sourceEdges.Add(i);
             }
 

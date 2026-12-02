@@ -76,6 +76,10 @@ namespace NeighbourhoodStudio
             if (sourceEdgeIndex < 0 || sourceEdgeIndex >= graph.Edges.Count)
                 return -1;
 
+            if (!RoadLayout.Inside(start))
+                return -1;
+
+            proposedEnd = LimitToSite(start, proposedEnd);
             Vector2 direction = proposedEnd - start;
             int hitEdgeIndex = -1;
             float firstHit = float.PositiveInfinity;
@@ -117,6 +121,26 @@ namespace NeighbourhoodStudio
 
             graph.Edges.Add((startNode, endNode, 2.5f, RoadKind.Generated));
             return graph.Edges.Count - 1;
+        }
+        private static Vector2 LimitToSite(Vector2 start, Vector2 end)
+        {
+            Vector2 delta = end - start;
+            float t = 1f;
+
+            if (end.x < 0f)
+                t = Mathf.Min(t, -start.x / delta.x);
+            else if (end.x > RoadLayout.Width)
+                t = Mathf.Min(t, (RoadLayout.Width - start.x) / delta.x);
+
+            if (end.y < 0f)
+                t = Mathf.Min(t, -start.y / delta.y);
+            else if (end.y > RoadLayout.Depth)
+                t = Mathf.Min(t, (RoadLayout.Depth - start.y) / delta.y);
+
+            Vector2 clipped = start + delta * t;
+            return new Vector2(
+                Mathf.Clamp(clipped.x, 0f, RoadLayout.Width),
+                Mathf.Clamp(clipped.y, 0f, RoadLayout.Depth));
         }
 
         private static float Cross(Vector2 a, Vector2 b)

@@ -22,3 +22,9 @@ To publish a new version, copy the complete output into the Git repository's roo
 - `Assets/Scripts/RoadLayout.cs` resolves the numeric input and defines the 120 × 86 m site-local coordinates.
 - `Assets/Scripts/NeighbourhoodStudio.cs` reads density, spacing, height and seed and calls `DemoGenerator.Generate`.
 - `Assets/Scripts/DemoGenerator.cs` supplies temporary C# roads and buildings for the trial. Its inputs are the types to align with the team's generation code.
+
+| Workstream | Data it owns | How to work independently |
+|---|---|---|
+| **Drawing engine** | Produces a `RoadLayout` with an ordered main-road polyline and first-level branch polylines. Coordinates are site-local metres, and each branch starts on the main road. | Test drawing, snapping, and undo in Plan with generation idle. |
+| **Citygen** | Takes a `RoadLayout` and seed, builds and grows a `RoadGraph`, and passes the generated streets out through `GraphPreviewGenerator`. | Use `Debug.unity` and fixed layouts to inspect candidates, junctions, and site boundaries. |
+| **Rendering** | Receives the original `RoadLayout` and `GeneratedLayout.Secondary`. Each generated segment provides a start, an end, and a width. | Use a known layout or a few hand-authored segments to develop road styling and meshes. |

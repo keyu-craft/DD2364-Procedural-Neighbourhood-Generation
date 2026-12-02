@@ -10,6 +10,7 @@ namespace NeighbourhoodStudio
     {
         [SerializeField] private Material siteMaterial = null;
         [SerializeField] private Mesh siteBoxMesh = null;
+        [SerializeField] private bool useGraphPreview;
 
         private VisualElement root;
         private VisualElement map;
@@ -202,7 +203,15 @@ namespace NeighbourhoodStudio
                 return;
 
             var settings = new GenerationSettings(density.value / 100f, spacing.value, height.value, seed.value);
-            GeneratedLayout result = DemoGenerator.Generate(ActiveRoads, settings);
+            if (useGraphPreview && ActiveRoads.Branches.Count == 0)
+            {
+                SetStatus("Add a first-level branch before generating.");
+                return;
+            }
+
+            GeneratedLayout result = useGraphPreview
+                ? GraphPreviewGenerator.Generate(ActiveRoads, settings.Seed)
+                : DemoGenerator.Generate(ActiveRoads, settings);
             if (useSketch)
                 sketchResult = result;
             else
