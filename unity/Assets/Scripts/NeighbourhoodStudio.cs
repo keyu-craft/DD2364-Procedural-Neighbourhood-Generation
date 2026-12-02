@@ -9,6 +9,7 @@ namespace NeighbourhoodStudio
     public sealed class NeighbourhoodStudio : MonoBehaviour
     {
         [SerializeField] private Material siteMaterial = null;
+        [SerializeField] private Mesh siteBoxMesh = null;
 
         private VisualElement root;
         private VisualElement map;
@@ -46,7 +47,7 @@ namespace NeighbourhoodStudio
             root = document.rootVisualElement;
             map = View<VisualElement>("map");
             sitePlan = new SitePlan(map);
-            siteVolume = new SiteVolume(transform, map, siteMaterial);
+            siteVolume = new SiteVolume(transform, map, siteMaterial, siteBoxMesh);
             sitePlan.StrokeCompleted += AddRoad;
             sitePlan.Feedback += SetStatus;
 

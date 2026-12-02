@@ -35,8 +35,9 @@ namespace NeighbourhoodStudio
             var uxml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/StudioUI/Studio.uxml");
             var theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>("Assets/StudioUI/StudioTheme.tss");
             var shader = Shader.Find("Standard");
-            if (uxml == null || theme == null || shader == null)
-                throw new InvalidOperationException("Unity could not load the Studio UI or material. Check the Console for import errors.");
+            var boxMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            if (uxml == null || theme == null || shader == null || boxMesh == null)
+                throw new InvalidOperationException("Unity could not load the Studio UI or 3D assets. Check the Console for import errors.");
 
             const string panelPath = "Assets/StudioUI/StudioPanel.asset";
             var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(panelPath);
@@ -70,10 +71,11 @@ namespace NeighbourhoodStudio
             var studio = new SerializedObject(host.GetComponent<NeighbourhoodStudio>());
             var materialProperty = studio.FindProperty("siteMaterial");
             if (materialProperty.objectReferenceValue != material)
-            {
                 materialProperty.objectReferenceValue = material;
-                changed |= studio.ApplyModifiedPropertiesWithoutUndo();
-            }
+            var meshProperty = studio.FindProperty("siteBoxMesh");
+            if (meshProperty.objectReferenceValue != boxMesh)
+                meshProperty.objectReferenceValue = boxMesh;
+            changed |= studio.ApplyModifiedPropertiesWithoutUndo();
 
             if (!exists || changed)
             {

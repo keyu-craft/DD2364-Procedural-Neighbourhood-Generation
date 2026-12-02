@@ -233,6 +233,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   siteMaterial: {fileID: 2100000, guid: a220dd3d39afc46e19c990e17bf9d041, type: 2}
+  siteBoxMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!114 &697973069
 MonoBehaviour:
   m_ObjectHideFlags: 0

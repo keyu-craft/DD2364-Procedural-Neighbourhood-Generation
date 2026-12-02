@@ -9,15 +9,17 @@ namespace NeighbourhoodStudio
         private readonly Transform model;
         private readonly VisualElement map;
         private readonly Material material;
+        private readonly Mesh boxMesh;
         private readonly MaterialPropertyBlock colour = new();
         private readonly int colourId = Shader.PropertyToID("_Color");
         private RenderTexture texture;
         private const int SiteLayer = 20;
 
-        public SiteVolume(Transform parent, VisualElement map, Material material)
+        public SiteVolume(Transform parent, VisualElement map, Material material, Mesh boxMesh)
         {
             this.map = map;
             this.material = material;
+            this.boxMesh = boxMesh;
             model = new GameObject("Generated site").transform;
             model.SetParent(parent, false);
 
@@ -114,15 +116,13 @@ namespace NeighbourhoodStudio
 
         private void Box(string name, Vector3 centre, Vector3 size, Quaternion rotation, Color tint)
         {
-            GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            box.name = name;
+            var box = new GameObject(name);
             box.layer = SiteLayer;
             box.transform.SetParent(model, false);
             box.transform.SetPositionAndRotation(centre, rotation);
             box.transform.localScale = size;
-            if (box.TryGetComponent(out Collider collider))
-                collider.enabled = false;
-            var renderer = box.GetComponent<MeshRenderer>();
+            box.AddComponent<MeshFilter>().sharedMesh = boxMesh;
+            var renderer = box.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             colour.SetColor(colourId, tint);
             renderer.SetPropertyBlock(colour);
