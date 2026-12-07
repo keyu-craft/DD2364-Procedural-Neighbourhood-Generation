@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="RoadMapPreview.uss" />
+    <ui:VisualElement class="road-preview">
+        <ui:VisualElement class="road-preview-toolbar">
+            <ui:Label text="Road map preview" class="road-preview-title" />
+            <ui:VisualElement class="road-preview-controls">
+                <ui:DropdownField name="fixture" label="Road layout" class="road-preview-fixture" />
+                <ui:Toggle name="show-graph" label="Show graph" class="road-preview-toggle" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="map-host" class="road-preview-map" />
+    </ui:VisualElement>
+</ui:UXML>

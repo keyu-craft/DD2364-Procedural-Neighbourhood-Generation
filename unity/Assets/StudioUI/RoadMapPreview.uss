@@ -1,0 +1,50 @@
+.road-preview {
+    flex-grow: 1;
+    padding: 18px;
+    background-color: #f7f8f4;
+    color: #233138;
+}
+
+.road-preview-toolbar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+    margin-bottom: 12px;
+}
+
+.road-preview-title {
+    margin: 0 16px 0 0;
+    font-size: 24px;
+    -unity-font-style: bold;
+}
+
+.road-preview-controls {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.road-preview-fixture {
+    width: 212px;
+}
+
+.road-preview-toggle {
+    margin-left: 12px;
+}
+
+.road-preview-fixture .unity-base-field__label,
+.road-preview-toggle .unity-base-field__label {
+    min-width: 70px;
+}
+
+.road-preview-map {
+    flex-grow: 1;
+    flex-basis: 0;
+    overflow: hidden;
+    background-color: #e5e9e2;
+    border-width: 1px;
+    border-color: #d3dacf;
+    border-radius: 6px;
+}

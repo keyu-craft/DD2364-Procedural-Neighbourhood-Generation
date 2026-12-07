@@ -14,7 +14,7 @@ namespace NeighbourhoodStudio
         {
             var graph = useSketchExample
                 ? RoadGraph.FromLayout(RoadLayout.FromSketchExample())
-                : CreateFixture();
+                : RoadGraphFixtures.CreateStraightRoad();
             Vector2 start = new Vector2(40, 55);
 
             var sourceEdges = new List<int>();
@@ -62,24 +62,6 @@ namespace NeighbourhoodStudio
                     $"Node {i} | Degree {degree[i]}");
 #endif
             }
-        }
-
-        private static RoadGraph CreateFixture()
-        {
-            var layout = new RoadLayout();
-            layout.Main.Add(new Vector2(20, 40));
-            layout.Main.Add(new Vector2(100, 40));
-
-            layout.Branches.Add(new List<Vector2>
-            {
-                new Vector2(40, 40), new Vector2(40, 70)
-            });
-            layout.Branches.Add(new List<Vector2>
-            {
-                new Vector2(80, 40), new Vector2(80, 70)
-            });
-
-            return RoadGraph.FromLayout(layout);
         }
 
         private static Vector3 ToWorld(Vector2 point)
