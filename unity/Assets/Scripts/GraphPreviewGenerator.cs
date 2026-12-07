@@ -1,23 +1,16 @@
-using System.Collections.Generic;
-
 namespace NeighbourhoodStudio
 {
     internal static class GraphPreviewGenerator
     {
-        public static GeneratedLayout Generate(RoadLayout roads, int seed)
+        public static GeneratedLayout Generate(RoadLayout roads, int seed, float density)
         {
-            var graph = RoadGraph.FromLayout(roads);
-            var sourceEdges = new List<int>();
 
-            for (int i = 0; i < graph.Edges.Count; i++)
-            {
-                if (graph.Edges[i].Kind == RoadKind.SketchedBranch)
-                    sourceEdges.Add(i);
-            }
+            float roadLength = 140f;
 
-            RoadGrowth.Run(graph, sourceEdges, maxSteps: 8, seed: seed);
+            var graph = LSystem.Generate(roads, seed, density, roadLength);
 
             var result = new GeneratedLayout();
+
 
             foreach (var edge in graph.Edges)
             {

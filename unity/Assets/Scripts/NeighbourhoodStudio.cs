@@ -203,14 +203,8 @@ namespace NeighbourhoodStudio
                 return;
 
             var settings = new GenerationSettings(density.value / 100f, spacing.value, height.value, seed.value);
-            if (useGraphPreview && ActiveRoads.Branches.Count == 0)
-            {
-                SetStatus("Add a first-level branch before generating.");
-                return;
-            }
-
             GeneratedLayout result = useGraphPreview
-                ? GraphPreviewGenerator.Generate(ActiveRoads, settings.Seed)
+                ? GraphPreviewGenerator.Generate(ActiveRoads, settings.Seed, settings.RoadDensity)
                 : DemoGenerator.Generate(ActiveRoads, settings);
             if (useSketch)
                 sketchResult = result;
