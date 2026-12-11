@@ -159,7 +159,7 @@ namespace NeighbourhoodStudio
 
         private static float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
 
-        private static void PlaceBuildings(List<RoadSegment> roads, List<Building> buildings,
+        internal static void PlaceBuildings(List<RoadSegment> roads, List<Building> buildings,
             GenerationSettings settings, System.Random random)
         {
             for (int index = 0; index < roads.Count; index++)

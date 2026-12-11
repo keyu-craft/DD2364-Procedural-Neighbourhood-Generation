@@ -73,6 +73,8 @@ namespace NeighbourhoodStudio
             Mathf.Clamp01((local.x - rect.x) / rect.width) * RoadLayout.Width,
             Mathf.Clamp01((local.y - rect.y) / rect.height) * RoadLayout.Depth);
 
+        private static float SnapThreshold => Mathf.Max(8f, RoadLayout.Width * 0.04f);
+
         private void Begin(PointerDownEvent evt)
         {
             Rect rect = DrawingRect();
@@ -84,9 +86,9 @@ namespace NeighbourhoodStudio
             if (roads.Main.Count >= 2)
             {
                 start = RoadLayout.Closest(drawnPoint, roads.Main);
-                if (Vector2.Distance(start, drawnPoint) > 8f)
+                if (Vector2.Distance(start, drawnPoint) > SnapThreshold)
                 {
-                    Feedback?.Invoke("Start a first-level branch within 8 m of the main road.");
+                    Feedback?.Invoke($"Start a first-level branch within {SnapThreshold:0} m of the main road.");
                     return;
                 }
             }
@@ -119,7 +121,7 @@ namespace NeighbourhoodStudio
                 {
                     Vector2 point = ToSite(evt.localPosition, rect);
                     Vector2 closest = RoadLayout.Closest(point, roads.Main);
-                    if (Vector2.Distance(point, closest) <= 8f)
+                    if (Vector2.Distance(point, closest) <= SnapThreshold)
                         snapPoint = closest;
                 }
             }
@@ -225,9 +227,10 @@ namespace NeighbourhoodStudio
             pen.Stroke();
 
             pen.strokeColor = new Color32(226, 231, 238, 255);
-            for (int x = 10; x < (int)RoadLayout.Width; x += 10)
+            int gridStep = RoadLayout.Width >= 200f ? 25 : 10;
+            for (int x = gridStep; x < (int)RoadLayout.Width; x += gridStep)
                 Line(pen, Pixel(new Vector2(x, 0)), Pixel(new Vector2(x, RoadLayout.Depth)));
-            for (int z = 10; z < (int)RoadLayout.Depth; z += 10)
+            for (int z = gridStep; z < (int)RoadLayout.Depth; z += gridStep)
                 Line(pen, Pixel(new Vector2(0, z)), Pixel(new Vector2(RoadLayout.Width, z)));
 
             pen.lineCap = LineCap.Round;

@@ -10,7 +10,7 @@ namespace NeighbourhoodStudio
     {
         [SerializeField] private Material siteMaterial = null;
         [SerializeField] private Mesh siteBoxMesh = null;
-        [SerializeField] private bool useGraphPreview;
+        [SerializeField] private bool useGraphPreview = true;
 
         private VisualElement root;
         private VisualElement map;
@@ -104,9 +104,9 @@ namespace NeighbourhoodStudio
         private void RestorePreset()
         {
             shape.SetValueWithoutNotify("Straight");
-            x.SetValueWithoutNotify(60f);
-            z.SetValueWithoutNotify(46f);
-            length.SetValueWithoutNotify(98f);
+            x.SetValueWithoutNotify(RoadLayout.Width / 2f);
+            z.SetValueWithoutNotify(RoadLayout.Depth / 2f);
+            length.SetValueWithoutNotify(240f);
             angle.SetValueWithoutNotify(0f);
             points.SetValueWithoutNotify(RoadLayout.ExamplePolyline);
             firstLevel.SetValueWithoutNotify(RoadLayout.PresetBranches);
@@ -203,14 +203,17 @@ namespace NeighbourhoodStudio
                 return;
 
             var settings = new GenerationSettings(density.value / 100f, spacing.value, height.value, seed.value);
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             GeneratedLayout result = useGraphPreview
-                ? GraphPreviewGenerator.Generate(ActiveRoads, settings.Seed, settings.RoadDensity)
+                ? GraphPreviewGenerator.Generate(ActiveRoads, settings)
                 : DemoGenerator.Generate(ActiveRoads, settings);
+            stopwatch.Stop();
+
             if (useSketch)
                 sketchResult = result;
             else
                 parameterResult = result;
-            SetStatus($"Layout generated with seed {settings.Seed}.");
+            SetStatus($"Layout generated in {stopwatch.Elapsed.TotalMilliseconds:0.0} ms (seed {settings.Seed}).");
             Refresh();
         }
 
@@ -237,9 +240,12 @@ namespace NeighbourhoodStudio
             Button("clear").text = useSketch ? "Clear sketch" : "Clear result";
             Button("clear").SetEnabled(useSketch ? sketch.Main.Count > 0 : parameterResult != null);
 
-            View<Label>("instructions").text = useSketch ?
-                (showPlan ? "120 × 86 m · Drag a main road. Start branches near it." : "120 × 86 m · Switch to Plan to edit the sketch.") :
-                "120 × 86 m · Edit the starting roads in Road geometry.";
+            string siteSize = $"{RoadLayout.Width:0} × {RoadLayout.Depth:0} m";
+            View<Label>("instructions").text = !showPlan
+                ? $"{siteSize} · Drag to orbit, scroll to zoom, right-drag to pan, double-click to reset."
+                : (useSketch
+                    ? $"{siteSize} · Drag a main road. Start branches near it."
+                    : $"{siteSize} · Edit the starting roads in Road geometry.");
             View<Label>("counts").text = $"{ActiveResult?.Secondary.Count ?? 0} second-level branches · " +
                 $"{ActiveResult?.Buildings.Count ?? 0} buildings";
             RefreshSettings();

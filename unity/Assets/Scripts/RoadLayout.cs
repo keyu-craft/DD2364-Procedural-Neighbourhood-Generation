@@ -10,8 +10,8 @@ namespace NeighbourhoodStudio
         public const float Width = 300f;
         public const float Depth = 300f;
         public const float MinimumLength = 3f;
-        public const string PresetBranches = "18, 24, 90\n50, 20, -90\n82, 24, -90";
-        public const string ExamplePolyline = "22, 22\n98, 22\n22, 64\n98, 64";
+        public const string PresetBranches = "50, 60, 90\n125, 50, -90\n200, 60, -90";
+        public const string ExamplePolyline = "50, 65\n250, 65\n50, 235\n250, 235";
 
         public readonly List<Vector2> Main = new();
         public readonly List<List<Vector2>> Branches = new();
@@ -19,9 +19,9 @@ namespace NeighbourhoodStudio
         public static RoadLayout FromSketchExample()
         {
             var layout = new RoadLayout();
-            layout.Main.AddRange(new Vector2[] { new(9, 54), new(40, 49), new(73, 50), new(110, 40) });
-            layout.Branches.Add(new List<Vector2> { new(40, 49), new(37, 29), new(42, 17) });
-            layout.Branches.Add(new List<Vector2> { new(73, 50), new(78, 66), new(76, 77) });
+            layout.Main.AddRange(new Vector2[] { new(25, 165), new(105, 148), new(190, 152), new(275, 125) });
+            layout.Branches.Add(new List<Vector2> { new(105, 148), new(98, 95), new(110, 60) });
+            layout.Branches.Add(new List<Vector2> { new(190, 152), new(205, 200), new(198, 235) });
             return layout;
         }
 

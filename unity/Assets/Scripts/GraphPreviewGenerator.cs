@@ -39,33 +39,35 @@ namespace NeighbourhoodStudio
             return LSystem.Generate(roads, seed, density, maximumRoadLength, siteWidth, siteDepth);
         }
 
-        public static GeneratedLayout Generate(RoadLayout roads, int seed)
+        public static GeneratedLayout Generate(RoadLayout roads, GenerationSettings settings)
         {
-            var graph = RoadGraph.FromLayout(roads);
-            var sourceEdges = new List<int>();
-
-            for (int i = 0; i < graph.Edges.Count; i++)
-            {
-                if (graph.Edges[i].Kind == RoadKind.SketchedBranch)
-                    sourceEdges.Add(i);
-            }
-
-            RoadGrowth.Run(graph, sourceEdges, maxSteps: 8, seed: seed);
-
+            const float roadLength = 140f;
+            RoadGraph graph = GenerateLSystemGraph(roads, settings.Seed, settings.RoadDensity, roadLength);
             var result = new GeneratedLayout();
+            var allRoads = new List<RoadSegment>(graph.Edges.Count);
 
             foreach (var edge in graph.Edges)
             {
+                var segment = new RoadSegment(
+                    graph.Nodes[edge.Start],
+                    graph.Nodes[edge.End],
+                    edge.Width);
+                allRoads.Add(segment);
                 if (edge.Kind == RoadKind.Generated)
-                {
-                    result.Secondary.Add(new RoadSegment(
-                        graph.Nodes[edge.Start],
-                        graph.Nodes[edge.End],
-                        edge.Width));
-                }
+                    result.Secondary.Add(segment);
             }
 
+            // Include any user-sketched branches when placing/avoiding buildings.
+            foreach (var branch in roads.Branches)
+                allRoads.AddRange(DemoGenerator.Segments(branch, DemoGenerator.BranchWidth));
+
+            DemoGenerator.PlaceBuildings(allRoads, result.Buildings, settings, new System.Random(settings.Seed));
             return result;
+        }
+
+        public static GeneratedLayout Generate(RoadLayout roads, int seed, float density)
+        {
+            return Generate(roads, new GenerationSettings(density, 8f, 12f, seed));
         }
     }
 }
