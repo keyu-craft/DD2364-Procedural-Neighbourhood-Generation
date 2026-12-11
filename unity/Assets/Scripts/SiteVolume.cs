@@ -230,8 +230,8 @@ namespace NeighbourhoodStudio
             if (camera == null || camera.aspect <= 0f)
                 return;
 
-            float span = Mathf.Max(RoadLayout.Width, RoadLayout.Depth);
-            float baseSize = Mathf.Max(span * 0.56f, (span * 0.72f) / camera.aspect);
+            float halfDiagonal = Mathf.Sqrt(RoadLayout.Width * RoadLayout.Width + RoadLayout.Depth * RoadLayout.Depth) * 0.5f;
+            float baseSize = Mathf.Max(halfDiagonal * 0.72f, (halfDiagonal * 0.98f) / camera.aspect);
             camera.orthographicSize = baseSize * zoom;
             if (camera.enabled)
                 map.MarkDirtyRepaint();

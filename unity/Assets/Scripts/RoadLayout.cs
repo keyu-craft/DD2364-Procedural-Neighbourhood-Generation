@@ -8,10 +8,10 @@ namespace NeighbourhoodStudio
     internal sealed class RoadLayout
     {
         public const float Width = 300f;
-        public const float Depth = 300f;
+        public const float Depth = 200f;
         public const float MinimumLength = 3f;
-        public const string PresetBranches = "50, 60, 90\n125, 50, -90\n200, 60, -90";
-        public const string ExamplePolyline = "50, 65\n250, 65\n50, 235\n250, 235";
+        public const string PresetBranches = "50, 45, 90\n125, 45, -90\n200, 45, -90";
+        public const string ExamplePolyline = "50, 52\n250, 52\n50, 148\n250, 148";
 
         public readonly List<Vector2> Main = new();
         public readonly List<List<Vector2>> Branches = new();
@@ -19,9 +19,9 @@ namespace NeighbourhoodStudio
         public static RoadLayout FromSketchExample()
         {
             var layout = new RoadLayout();
-            layout.Main.AddRange(new Vector2[] { new(25, 165), new(105, 148), new(190, 152), new(275, 125) });
-            layout.Branches.Add(new List<Vector2> { new(105, 148), new(98, 95), new(110, 60) });
-            layout.Branches.Add(new List<Vector2> { new(190, 152), new(205, 200), new(198, 235) });
+            layout.Main.AddRange(new Vector2[] { new(25, 112), new(105, 98), new(190, 102), new(275, 84) });
+            layout.Branches.Add(new List<Vector2> { new(105, 98), new(98, 62), new(110, 38) });
+            layout.Branches.Add(new List<Vector2> { new(190, 102), new(205, 138), new(198, 166) });
             return layout;
         }
 
