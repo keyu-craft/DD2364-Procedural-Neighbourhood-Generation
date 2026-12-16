@@ -9,8 +9,10 @@ namespace NeighbourhoodStudio
         // Keep the full graph for scene renderers, including the main road and junctions.
         public static RoadGraph GenerateLSystemGraph(RoadLayout roads, int seed,
             float density = 0.2f, float maximumRoadLength = 40f,
-            float siteWidth = RoadLayout.Width, float siteDepth = RoadLayout.Depth)
+            float siteWidth = -1f, float siteDepth = -1f)
         {
+            if (siteWidth <= 0f) siteWidth = RoadLayout.Width;
+            if (siteDepth <= 0f) siteDepth = RoadLayout.Depth;
             if (roads == null || roads.Main.Count < 2)
                 throw new ArgumentException("The main road needs at least two points.", nameof(roads));
             if (seed < 0)

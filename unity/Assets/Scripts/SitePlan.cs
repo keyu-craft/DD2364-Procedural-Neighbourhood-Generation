@@ -20,6 +20,10 @@ namespace NeighbourhoodStudio
         private readonly VisualElement map;
         private readonly List<Vector2> stroke = new();
         private int pointer = -1;
+        private int panPointer = -1;
+        private Vector2 lastPanPos;
+        private float planZoom = 1f;
+        private Vector2 planPan = Vector2.zero;
         private Vector2 lastPoint;
         private float travelled;
         private Vector2? snapPoint;
@@ -40,6 +44,7 @@ namespace NeighbourhoodStudio
             map.RegisterCallback<PointerUpEvent>(End);
             map.RegisterCallback<PointerCancelEvent>(evt => Cancel(evt.pointerId));
             map.RegisterCallback<PointerCaptureOutEvent>(evt => Cancel(evt.pointerId));
+            map.RegisterCallback<WheelEvent>(OnWheel);
             map.RegisterCallback<PointerLeaveEvent>(_ =>
             {
                 if (pointer == -1)
@@ -57,6 +62,8 @@ namespace NeighbourhoodStudio
                 Cancel(pointer);
                 snapPoint = null;
             }
+            if (!plan)
+                Cancel(panPointer);
             roads = layout;
             result = generated;
             showPlan = plan;
@@ -67,10 +74,44 @@ namespace NeighbourhoodStudio
         private Rect DrawingRect()
         {
             Rect area = map.contentRect;
-            float scale = Mathf.Max(0f, Mathf.Min((area.width - 30f) / RoadLayout.Width,
-                (area.height - 30f) / RoadLayout.Depth));
-            Vector2 size = new Vector2(RoadLayout.Width, RoadLayout.Depth) * scale;
-            return new Rect(area.center - size / 2f, size);
+            float baseScale = Mathf.Max(0f, Mathf.Min((area.width - 12f) / RoadLayout.Width,
+                (area.height - 12f) / RoadLayout.Depth));
+            Vector2 size = new Vector2(RoadLayout.Width, RoadLayout.Depth) * (baseScale * planZoom);
+            if (planZoom <= 1.001f)
+            {
+                planPan = Vector2.zero;
+            }
+            else
+            {
+                float maxX = Mathf.Max(0f, (size.x - area.width) * 0.5f + 24f);
+                float maxY = Mathf.Max(0f, (size.y - area.height) * 0.5f + 24f);
+                planPan = new Vector2(Mathf.Clamp(planPan.x, -maxX, maxX), Mathf.Clamp(planPan.y, -maxY, maxY));
+            }
+            return new Rect(area.center - size / 2f + planPan, size);
+        }
+
+        private void OnWheel(WheelEvent evt)
+        {
+            if (!showPlan || Mathf.Abs(evt.delta.y) < 0.001f)
+                return;
+
+            Rect area = map.contentRect;
+            float oldZoom = planZoom;
+            float factor = evt.delta.y < 0f ? 1.15f : (1f / 1.15f);
+            planZoom = Mathf.Clamp(planZoom * factor, 1f, 3.5f);
+            if (planZoom <= 1.001f)
+            {
+                planZoom = 1f;
+                planPan = Vector2.zero;
+            }
+            else
+            {
+                Vector2 cursor = evt.localMousePosition;
+                Vector2 fromCenter = cursor - (area.center + planPan);
+                planPan = cursor - area.center - fromCenter * (planZoom / oldZoom);
+            }
+            map.MarkDirtyRepaint();
+            evt.StopPropagation();
         }
 
         private static Vector2 ToSite(Vector2 local, Rect rect) => new(
@@ -79,10 +120,38 @@ namespace NeighbourhoodStudio
 
         private static float SnapThreshold => Mathf.Max(8f, RoadLayout.Width * 0.04f);
 
+        public void ZoomBy(float factor)
+        {
+            planZoom = Mathf.Clamp(planZoom * factor, 1f, 3.5f);
+            if (planZoom <= 1.001f)
+            {
+                planZoom = 1f;
+                planPan = Vector2.zero;
+            }
+            map.MarkDirtyRepaint();
+        }
+
+        public void ResetView()
+        {
+            planZoom = 1f;
+            planPan = Vector2.zero;
+            map.MarkDirtyRepaint();
+        }
+
         private void Begin(PointerDownEvent evt)
         {
+            if (evt.target != map)
+                return;
+            if (showPlan && pointer == -1 && panPointer == -1 && (evt.button == 1 || evt.button == 2))
+            {
+                panPointer = evt.pointerId;
+                lastPanPos = evt.localPosition;
+                map.CapturePointer(panPointer);
+                evt.StopPropagation();
+                return;
+            }
             Rect rect = DrawingRect();
-            if (!editable || pointer != -1 || evt.button != 0 || !rect.Contains(evt.localPosition))
+            if (!editable || pointer != -1 || panPointer != -1 || evt.button != 0 || !rect.Contains(evt.localPosition))
                 return;
 
             Vector2 drawnPoint = ToSite(evt.localPosition, rect);
@@ -108,6 +177,14 @@ namespace NeighbourhoodStudio
 
         private void Move(PointerMoveEvent evt)
         {
+            if (showPlan && evt.pointerId == panPointer)
+            {
+                planPan += (Vector2)evt.localPosition - lastPanPos;
+                lastPanPos = evt.localPosition;
+                map.MarkDirtyRepaint();
+                evt.StopPropagation();
+                return;
+            }
             if (!editable)
                 return;
             Rect rect = DrawingRect();
@@ -142,6 +219,12 @@ namespace NeighbourhoodStudio
 
         private void End(PointerUpEvent evt)
         {
+            if (evt.pointerId == panPointer)
+            {
+                Cancel(evt.pointerId);
+                evt.StopPropagation();
+                return;
+            }
             if (evt.pointerId != pointer)
                 return;
 
@@ -163,7 +246,16 @@ namespace NeighbourhoodStudio
 
         private void Cancel(int id)
         {
-            if (id < 0 || id != pointer)
+            if (id < 0)
+                return;
+            if (id == panPointer)
+            {
+                panPointer = -1;
+                if (map.HasPointerCapture(id))
+                    map.ReleasePointer(id);
+                return;
+            }
+            if (id != pointer)
                 return;
             pointer = -1;
             stroke.Clear();
