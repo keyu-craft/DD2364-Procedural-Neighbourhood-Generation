@@ -6,12 +6,17 @@ namespace NeighbourhoodStudio
 
     internal static class LSystem
     {
-        const float MinBlockSize = 15f;      
+        const float MinBlockSize = 10f;      
         const float MaxBlockSize = 35f;      
         const float SnapRadius = 4f;          
         const float CollectorWidth = 3f;
         const float SideStreetWidth = 1.5f;
-  
+        const float backwardsChance = 0.3f;
+        const float StepLength = 10f;         // how far a road grows per turn, the same at every density
+        const float StepVariation = 0.2f;     // each step is up to 20% shorter or longer
+        const int MaxTurn = 20;               // degrees a road may turn after each step
+
+
 
         private struct Road
         {
@@ -19,7 +24,8 @@ namespace NeighbourhoodStudio
             public Vector2 Direction;        
             public float Grown;            
             public bool IsCollector;
-            public Vector2 SideDirection;   
+            public Vector2 SideDirection;
+            public float SinceSideStreet;     // collectors only: distance grown since the last side street
         }
 
         public static RoadGraph Generate(RoadLayout layout, int seed, float density = 0.2f, float maxRoadLength = 40f,
@@ -57,15 +63,15 @@ namespace NeighbourhoodStudio
 
 
 
-                float thisBlock = blockSize + random.Next(-10, 10);
-                
-                float length = Mathf.Min(thisBlock, maxRoadLength - road.Grown);
+                float thisStep = StepLength * (1f + StepVariation * (2f * (float)random.NextDouble() - 1f));
+
+                float length = Mathf.Min(thisStep, maxRoadLength - road.Grown);
 
                 bool canContinue = Build(graph, ref road, length, site);
-                
-                if (!canContinue || length < thisBlock) continue;
 
-                float turn = random.Next(-20, 20);
+                if (!canContinue || length < thisStep) continue;
+
+                float turn = random.Next(-MaxTurn, MaxTurn);
                 road.Direction = Quaternion.Euler(0f, 0f, turn) * road.Direction;
                 road.SideDirection = Quaternion.Euler(0f, 0f, turn) * road.SideDirection;
 
@@ -76,10 +82,25 @@ namespace NeighbourhoodStudio
                     continue;
                 }
 
+                // Side streets come once per block of distance, not once per step.
+                road.SinceSideStreet += length;
+                bool spawnSideStreets = road.SinceSideStreet >= blockSize;
+                if (spawnSideStreets)
+                    road.SinceSideStreet -= blockSize;   // keep the leftover so the average spacing stays right
+
                 collectors.Enqueue(road);
 
+                if (!spawnSideStreets) continue;
+
                 sideStreets.Enqueue(new Road { Node = road.Node, Direction = road.SideDirection });
-                sideStreets.Enqueue(new Road { Node = road.Node, Direction = -road.SideDirection });
+
+
+                float backwards = (float)random.NextDouble();
+
+                if ( backwards < backwardsChance)
+                {
+                    sideStreets.Enqueue(new Road { Node = road.Node, Direction = -road.SideDirection });
+                }
             }
 
             return graph;
