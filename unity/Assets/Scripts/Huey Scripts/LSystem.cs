@@ -34,6 +34,14 @@ namespace NeighbourhoodStudio
             float blockSize = Mathf.Lerp(MaxBlockSize, MinBlockSize, density);
             var site = new Vector2(siteWidth, siteDepth);
 
+            // Values from the LSystemTuning component, if one is in the scene; otherwise the defaults above.
+            LSystemTuning tuning = LSystemTuning.Active;
+            int maxTurn = tuning != null ? tuning.curviness : MaxTurn;
+            float stepVariation = tuning != null ? tuning.irregularity : StepVariation;
+            float backwardChance = tuning != null ? tuning.extraSideStreets : backwardsChance;
+            if (tuning != null)
+                maxRoadLength = tuning.reach;
+
             RoadGraph graph = new RoadGraph();
 
             AddMainRoad(graph, layout.Main);
@@ -63,7 +71,7 @@ namespace NeighbourhoodStudio
 
 
 
-                float thisStep = StepLength * (1f + StepVariation * (2f * (float)random.NextDouble() - 1f));
+                float thisStep = StepLength * (1f + stepVariation * (2f * (float)random.NextDouble() - 1f));
 
                 float length = Mathf.Min(thisStep, maxRoadLength - road.Grown);
 
@@ -71,7 +79,7 @@ namespace NeighbourhoodStudio
 
                 if (!canContinue || length < thisStep) continue;
 
-                float turn = random.Next(-MaxTurn, MaxTurn);
+                float turn = random.Next(-maxTurn, maxTurn);
                 road.Direction = Quaternion.Euler(0f, 0f, turn) * road.Direction;
                 road.SideDirection = Quaternion.Euler(0f, 0f, turn) * road.SideDirection;
 
@@ -97,7 +105,7 @@ namespace NeighbourhoodStudio
 
                 float backwards = (float)random.NextDouble();
 
-                if ( backwards < backwardsChance)
+                if ( backwards < backwardChance)
                 {
                     sideStreets.Enqueue(new Road { Node = road.Node, Direction = -road.SideDirection });
                 }

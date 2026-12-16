@@ -7,8 +7,8 @@ namespace NeighbourhoodStudio
 {
     internal sealed class RoadLayout
     {
-        public const float Width = 500f;
-        public const float Depth = 400f;
+        public const float Width = 300f;
+        public const float Depth = 200f;
         public const float MinimumLength = 3f;
         public const string PresetBranches = "50, 45, 90\n125, 45, -90\n200, 45, -90";
         public const string ExamplePolyline = "50, 52\n250, 52\n50, 148\n250, 148";
