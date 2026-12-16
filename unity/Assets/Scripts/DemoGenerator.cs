@@ -72,7 +72,7 @@ namespace NeighbourhoodStudio
     // Sample generation for the Unity UI trial. Replace this entry point with the team's C# generators.
     internal static class DemoGenerator
     {
-        public const float MainWidth = 4f;
+        public const float MainWidth = 5f;
         public const float BranchWidth = 3.2f;
         private const float SecondaryWidth = 2.5f;
 
