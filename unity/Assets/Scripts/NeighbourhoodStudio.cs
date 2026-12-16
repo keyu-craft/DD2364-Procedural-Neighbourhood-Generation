@@ -152,19 +152,26 @@ namespace NeighbourhoodStudio
 
         private void AddRoad(List<Vector2> pointsOnRoad)
         {
-            bool newMain = sketch.Main.Count == 0;
-            if (newMain)
+            // Temporary: strokes 2 and 3 are main roads too, not branches.
+            if (sketch.Main.Count == 0)
                 sketch.Main.AddRange(pointsOnRoad);
+            else if (sketch.AdditionalMain.Count < 2)
+                sketch.AdditionalMain.Add(pointsOnRoad);
             else
-                sketch.Branches.Add(pointsOnRoad);
+            {
+                SetStatus("You can draw up to 3 main roads.");
+                return;
+            }
             sketchResult = null;
-            SetStatus(newMain ? "Main road saved." : "First-level branch saved.");
+            SetStatus("Main road saved.");
             Refresh();
         }
 
         private void Undo()
         {
-            if (sketch.Branches.Count > 0)
+            if (sketch.AdditionalMain.Count > 0)   // temporary
+                sketch.AdditionalMain.RemoveAt(sketch.AdditionalMain.Count - 1);
+            else if (sketch.Branches.Count > 0)
                 sketch.Branches.RemoveAt(sketch.Branches.Count - 1);
             else
                 sketch.Main.Clear();
@@ -244,7 +251,7 @@ namespace NeighbourhoodStudio
             View<Label>("instructions").text = !showPlan
                 ? $"{siteSize} · Drag to orbit, scroll to zoom, right-drag to pan, double-click to reset."
                 : (useSketch
-                    ? $"{siteSize} · Drag a main road. Start branches near it."
+                    ? $"{siteSize} · Drag 1 to 3 main roads."
                     : $"{siteSize} · Edit the starting roads in Road geometry.");
             View<Label>("counts").text = $"{ActiveResult?.Secondary.Count ?? 0} second-level branches · " +
                 $"{ActiveResult?.Buildings.Count ?? 0} buildings";

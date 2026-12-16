@@ -248,6 +248,8 @@ namespace NeighbourhoodStudio
                 new Vector3(RoadLayout.Width, 0.6f, RoadLayout.Depth), Quaternion.identity, SitePlan.SiteColour, false);
 
             RoadBoxes(DemoGenerator.Segments(roads.Main, DemoGenerator.MainWidth), SitePlan.MainColour, 0.1f);
+            foreach (var main in roads.AdditionalMain)   // temporary
+                RoadBoxes(DemoGenerator.Segments(main, DemoGenerator.MainWidth), SitePlan.MainColour, 0.1f);
             foreach (var branch in roads.Branches)
                 RoadBoxes(DemoGenerator.Segments(branch, DemoGenerator.BranchWidth), SitePlan.BranchColour, 0.07f);
             if (generated == null)

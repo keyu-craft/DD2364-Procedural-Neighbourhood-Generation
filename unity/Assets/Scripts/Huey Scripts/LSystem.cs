@@ -9,8 +9,8 @@ namespace NeighbourhoodStudio
         const float MinBlockSize = 15f;      
         const float MaxBlockSize = 35f;      
         const float SnapRadius = 4f;          
-        const float CollectorWidth = 3.2f;
-        const float SideStreetWidth = 2.6f;
+        const float CollectorWidth = 3f;
+        const float SideStreetWidth = 1.5f;
   
 
         private struct Road
@@ -18,8 +18,7 @@ namespace NeighbourhoodStudio
             public int Node;                  
             public Vector2 Direction;        
             public float Grown;            
-            public bool IsCollector;        
-            public bool IsFirst;              
+            public bool IsCollector;
             public Vector2 SideDirection;   
         }
 
@@ -29,10 +28,20 @@ namespace NeighbourhoodStudio
             float blockSize = Mathf.Lerp(MaxBlockSize, MinBlockSize, density);
             var site = new Vector2(siteWidth, siteDepth);
 
-  
-            var mainOnly = new RoadLayout();
-            mainOnly.Main.AddRange(layout.Main);
-            RoadGraph graph = RoadGraph.FromLayout(mainOnly);
+            RoadGraph graph = new RoadGraph();
+
+            AddMainRoad(graph, layout.Main);
+
+            for (int i = 0; i < layout.AdditionalMain.Count; i++)
+            {
+                AddMainRoad(graph, layout.AdditionalMain[i]);
+
+            }
+
+
+
+
+
 
             Queue<Road> collectors = PlaceCollectors(graph, blockSize, new System.Random(seed));
 
@@ -70,8 +79,7 @@ namespace NeighbourhoodStudio
                 collectors.Enqueue(road);
 
                 sideStreets.Enqueue(new Road { Node = road.Node, Direction = road.SideDirection });
-                if (road.IsFirst)
-                    sideStreets.Enqueue(new Road { Node = road.Node, Direction = -road.SideDirection });
+                sideStreets.Enqueue(new Road { Node = road.Node, Direction = -road.SideDirection });
             }
 
             return graph;
@@ -82,20 +90,29 @@ namespace NeighbourhoodStudio
             var collectors = new Queue<Road>();
             int mainEdges = graph.Edges.Count;
             float walked = 0f;
-            float next = blockSize / 2f; 
+            float next = blockSize / 2f;
+            int previousEnd = -1;
 
             for (int i = 0; i < mainEdges; i++)
             {
-                Vector2 start = graph.Nodes[graph.Edges[i].Start];
-                Vector2 end = graph.Nodes[graph.Edges[i].End];
+                int startNode = graph.Edges[i].Start;
+                int endNode = graph.Edges[i].End;
+
+                Vector2 start = graph.Nodes[startNode];
+                Vector2 end = graph.Nodes[endNode];
                 Vector2 forward = (end - start).normalized;
                 Vector2 left = new Vector2(-forward.y, forward.x);
                 float length = Vector2.Distance(start, end);
-                int edge = i;           
+                int edge = i;
+
+                if (startNode != previousEnd)
+                {
+                    walked = 0f;
+                    next = blockSize / 2f;
+                }
 
                 while (next <= walked + length)
                 {
-                  
                     Vector2 point = start + forward * (next - walked);
                     int node = NearestNode(graph, point);
                     if (node < 0)
@@ -104,19 +121,18 @@ namespace NeighbourhoodStudio
                         edge = graph.Edges.Count - 1;
                     }
 
-                    bool isFirst = collectors.Count < 2;
-                    collectors.Enqueue(new Road { Node = node, Direction = left, SideDirection = forward, IsCollector = true, IsFirst = isFirst });
-                    collectors.Enqueue(new Road { Node = node, Direction = -left, SideDirection = forward, IsCollector = true, IsFirst = isFirst });
+                    collectors.Enqueue(new Road { Node = node, Direction = left, SideDirection = forward, IsCollector = true });
+                    collectors.Enqueue(new Road { Node = node, Direction = -left, SideDirection = forward, IsCollector = true });
 
-   
                     next += blockSize * (0.7f + 0.3f * (float)random.NextDouble());
                 }
+
                 walked += length;
+                previousEnd = endNode;
             }
             return collectors;
         }
 
- 
         private static bool Build(RoadGraph graph, ref Road road, float length, Vector2 site)
         {
             Vector2 start = graph.Nodes[road.Node];
@@ -193,6 +209,52 @@ namespace NeighbourhoodStudio
             }
             return nearest;
         }
+
+
+
+        private static void AddMainRoad(RoadGraph roadGraph, List<Vector2> sketchedRoad)
+        {
+            for (int i = 0; i < sketchedRoad.Count - 1; i++)
+            {
+
+                int currentNode = roadGraph.GetOrAddNode(sketchedRoad[i]); 
+                int nextNode = roadGraph.GetOrAddNode(sketchedRoad[i + 1]);
+
+                while (true)
+                {
+                    int crossedEdge = FirstCrossing(roadGraph, roadGraph.Nodes[currentNode], sketchedRoad[i + 1], currentNode , nextNode, out Vector2 crossedPoint);
+
+
+                    if (crossedEdge == -1){ break; } 
+
+                    int newNode = roadGraph.SplitEdgeAt(crossedEdge, crossedPoint);
+
+                    if (nextNode == newNode){ break; }
+
+
+                    if (currentNode != newNode)
+                    {
+                        roadGraph.Edges.Add((currentNode, newNode, DemoGenerator.MainWidth, RoadKind.Main));
+
+                    }
+
+
+                    currentNode = newNode;
+
+                }     
+
+                if (currentNode != nextNode)
+                {
+                    roadGraph.Edges.Add((currentNode, nextNode, DemoGenerator.MainWidth, RoadKind.Main));
+
+                }
+
+                
+            }
+        }
+
+
+
 
 
         private static bool TooSharp(RoadGraph graph, int node, Vector2 Direction)

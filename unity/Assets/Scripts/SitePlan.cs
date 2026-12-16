@@ -13,6 +13,10 @@ namespace NeighbourhoodStudio
         internal static readonly Color BuildingColour = new Color32(194, 201, 212, 255);
         internal static readonly Color SiteColour = new Color32(249, 250, 252, 255);
 
+        // Temporary: off while every stroke is a main road.
+        // To sketch branches again, set this to true and restore NeighbourhoodStudio.AddRoad.
+        private static readonly bool sketchBranches = false;
+
         private readonly VisualElement map;
         private readonly List<Vector2> stroke = new();
         private int pointer = -1;
@@ -83,7 +87,7 @@ namespace NeighbourhoodStudio
 
             Vector2 drawnPoint = ToSite(evt.localPosition, rect);
             Vector2 start = drawnPoint;
-            if (roads.Main.Count >= 2)
+            if (sketchBranches && roads.Main.Count >= 2)
             {
                 start = RoadLayout.Closest(drawnPoint, roads.Main);
                 if (Vector2.Distance(start, drawnPoint) > SnapThreshold)
@@ -114,7 +118,7 @@ namespace NeighbourhoodStudio
                 Sample(ToSite(evt.localPosition, rect), 0.6f);
                 evt.StopPropagation();
             }
-            else if (pointer == -1 && roads.Main.Count >= 2)
+            else if (sketchBranches && pointer == -1 && roads.Main.Count >= 2)
             {
                 snapPoint = null;
                 if (rect.Contains(evt.localPosition))
@@ -149,7 +153,7 @@ namespace NeighbourhoodStudio
             Cancel(evt.pointerId);
             if (length < RoadLayout.MinimumLength || RoadLayout.Length(finished) < RoadLayout.MinimumLength)
                 Feedback?.Invoke("Drag at least 3 m to save a road.");
-            else if (roads.Main.Count >= 2 && !finished.Exists(point =>
+            else if (sketchBranches && roads.Main.Count >= 2 && !finished.Exists(point =>
                 Vector2.Distance(point, RoadLayout.Closest(point, roads.Main)) >= 2.5f))
                 Feedback?.Invoke("Move at least 2.5 m away from the main road to save a branch.");
             else
@@ -274,7 +278,9 @@ namespace NeighbourhoodStudio
             foreach (var branch in roads.Branches)
                 Path(branch, BranchColour, DemoGenerator.BranchWidth);
             Path(roads.Main, MainColour, DemoGenerator.MainWidth);
-            Path(stroke, roads.Main.Count >= 2 ? BranchColour : MainColour, 2.5f);
+            foreach (var main in roads.AdditionalMain)   // temporary
+                Path(main, MainColour, DemoGenerator.MainWidth);
+            Path(stroke, sketchBranches && roads.Main.Count >= 2 ? BranchColour : MainColour, 2.5f);
             if (snapPoint.HasValue)
             {
                 pen.fillColor = BranchColour;
