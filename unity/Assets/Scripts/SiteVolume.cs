@@ -84,6 +84,7 @@ namespace NeighbourhoodStudio
 
             Resize();
             UpdateCameraTransform();
+            UpdateCameraZoom();
             Render(roads, generated);
         }
 
@@ -112,6 +113,12 @@ namespace NeighbourhoodStudio
             map.style.backgroundImage = new StyleBackground(Background.FromRenderTexture(texture));
         }
 
+        public void ZoomBy(float factor)
+        {
+            zoom = Mathf.Clamp(zoom * factor, MinZoom, MaxZoom);
+            UpdateCameraZoom();
+        }
+
         public void ResetView()
         {
             yaw = DefaultYaw;
@@ -124,7 +131,7 @@ namespace NeighbourhoodStudio
 
         private void OnPointerDown(PointerDownEvent evt)
         {
-            if (!camera.enabled || activePointer != -1)
+            if (!camera.enabled || activePointer != -1 || evt.target != map)
                 return;
 
             if (evt.button == 0 && evt.clickCount == 2)
@@ -210,6 +217,7 @@ namespace NeighbourhoodStudio
         private void UpdateCameraTransform()
         {
             float span = Mathf.Max(RoadLayout.Width, RoadLayout.Depth);
+            camera.farClipPlane = Mathf.Max(1000f, span * 6f);
             float distance = span * 1.85f;
             float yawRad = yaw * Mathf.Deg2Rad;
             float pitchRad = pitch * Mathf.Deg2Rad;

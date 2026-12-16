@@ -22,6 +22,8 @@ namespace NeighbourhoodStudio
         private GeneratedLayout parameterResult;
         private bool useSketch = true;
         private bool showPlan = true;
+        private bool isExpanded;
+        private Button expandButton;
         private RoadLayout ActiveRoads => useSketch ? sketch : parameters;
         private GeneratedLayout ActiveResult => useSketch ? sketchResult : parameterResult;
 
@@ -32,6 +34,8 @@ namespace NeighbourhoodStudio
         private FloatField angle;
         private TextField points;
         private TextField firstLevel;
+        private SliderInt siteWidth;
+        private SliderInt siteDepth;
         private SliderInt density;
         private SliderInt spacing;
         private SliderInt height;
@@ -60,6 +64,10 @@ namespace NeighbourhoodStudio
             angle = View<FloatField>("angle");
             points = View<TextField>("points");
             firstLevel = View<TextField>("branches");
+            siteWidth = View<SliderInt>("site-width");
+            siteDepth = View<SliderInt>("site-depth");
+            RoadLayout.Width = siteWidth.value;
+            RoadLayout.Depth = siteDepth.value;
             density = View<SliderInt>("density");
             spacing = View<SliderInt>("spacing");
             height = View<SliderInt>("height");
@@ -72,6 +80,8 @@ namespace NeighbourhoodStudio
             angle.RegisterValueChangedCallback(_ => ReadParameters());
             points.RegisterValueChangedCallback(_ => ReadParameters());
             firstLevel.RegisterValueChangedCallback(_ => ReadParameters());
+            siteWidth.RegisterValueChangedCallback(_ => UpdateSiteSize());
+            siteDepth.RegisterValueChangedCallback(_ => UpdateSiteSize());
             density.RegisterValueChangedCallback(_ => RefreshSettings());
             spacing.RegisterValueChangedCallback(_ => RefreshSettings());
             height.RegisterValueChangedCallback(_ => RefreshSettings());
@@ -91,6 +101,9 @@ namespace NeighbourhoodStudio
             Button("clear").clicked += Clear;
             Button("example").clicked += LoadExample;
             Button("restore").clicked += RestorePreset;
+            expandButton = Button("expand");
+            expandButton.generateVisualContent += PaintExpandIcon;
+            expandButton.clicked += ToggleExpand;
             root.RegisterCallback<GeometryChangedEvent>(evt =>
                 View<VisualElement>("studio").EnableInClassList("narrow", evt.newRect.width < 900f));
             map.RegisterCallback<GeometryChangedEvent>(_ => siteVolume.Resize());
@@ -106,10 +119,13 @@ namespace NeighbourhoodStudio
             shape.SetValueWithoutNotify("Straight");
             x.SetValueWithoutNotify(RoadLayout.Width / 2f);
             z.SetValueWithoutNotify(RoadLayout.Depth / 2f);
-            length.SetValueWithoutNotify(240f);
+            float mainLen = Mathf.Round(RoadLayout.Width * 0.8f);
+            float sideLen = Mathf.Round(Mathf.Min(RoadLayout.Width, RoadLayout.Depth) * 0.32f);
+            string presetExtras = $"{Mathf.Round(mainLen * 0.3f):0}, {sideLen:0}, 90\n{Mathf.Round(mainLen * 0.7f):0}, {sideLen:0}, -90";
+            length.SetValueWithoutNotify(mainLen);
             angle.SetValueWithoutNotify(0f);
             points.SetValueWithoutNotify(RoadLayout.ExamplePolyline);
-            firstLevel.SetValueWithoutNotify(RoadLayout.PresetBranches);
+            firstLevel.SetValueWithoutNotify(presetExtras);
             ReadParameters();
         }
 
@@ -198,6 +214,9 @@ namespace NeighbourhoodStudio
         private void LoadExample()
         {
             sketch = RoadLayout.FromSketchExample();
+            RescalePoints(sketch.Main, 300f, 200f, RoadLayout.Width, RoadLayout.Depth);
+            foreach (var branch in sketch.Branches)
+                RescalePoints(branch, 300f, 200f, RoadLayout.Width, RoadLayout.Depth);
             sketchResult = null;
             Generate();
             if (seed.value < 0)
@@ -224,8 +243,34 @@ namespace NeighbourhoodStudio
             Refresh();
         }
 
+        private void UpdateSiteSize()
+        {
+            float oldW = RoadLayout.Width;
+            float oldD = RoadLayout.Depth;
+            RoadLayout.Width = siteWidth.value;
+            RoadLayout.Depth = siteDepth.value;
+            RescalePoints(sketch.Main, oldW, oldD, RoadLayout.Width, RoadLayout.Depth);
+            foreach (var main in sketch.AdditionalMain)
+                RescalePoints(main, oldW, oldD, RoadLayout.Width, RoadLayout.Depth);
+            foreach (var branch in sketch.Branches)
+                RescalePoints(branch, oldW, oldD, RoadLayout.Width, RoadLayout.Depth);
+            sketchResult = null;
+            parameterResult = null;
+            RestorePreset();
+        }
+
+        private static void RescalePoints(List<Vector2> pts, float oldW, float oldD, float newW, float newD)
+        {
+            if (oldW <= 0f || oldD <= 0f)
+                return;
+            for (int i = 0; i < pts.Count; i++)
+                pts[i] = new Vector2(pts[i].x * (newW / oldW), pts[i].y * (newD / oldD));
+        }
+
         private void RefreshSettings()
         {
+            View<Label>("site-width-label").text = "X (m)";
+            View<Label>("site-depth-label").text = "Y (m)";
             View<Label>("density-label").text = $"Second-level density    {density.value}%";
             View<Label>("spacing-label").text = $"Building spacing    {spacing.value} m";
             View<Label>("height-label").text = $"Building height    {height.value} m";
@@ -251,13 +296,76 @@ namespace NeighbourhoodStudio
             View<Label>("instructions").text = !showPlan
                 ? $"{siteSize} · Drag to orbit, scroll to zoom, right-drag to pan, double-click to reset."
                 : (useSketch
-                    ? $"{siteSize} · Drag 1 to 3 main roads."
+                    ? $"{siteSize} · Drag 1 to 3 main roads · Scroll to zoom, right-drag to pan."
                     : $"{siteSize} · Edit the starting roads in Road geometry.");
-            View<Label>("counts").text = $"{ActiveResult?.Secondary.Count ?? 0} second-level branches · " +
+            View<Label>("counts").text = $"{ActiveResult?.Secondary.Count ?? 0} generated streets · " +
                 $"{ActiveResult?.Buildings.Count ?? 0} buildings";
             RefreshSettings();
             sitePlan.Show(ActiveRoads, ActiveResult, showPlan, useSketch && showPlan);
             siteVolume.Show(!showPlan, ActiveRoads, ActiveResult);
+        }
+
+        private void ToggleExpand()
+        {
+            isExpanded = !isExpanded;
+            View<VisualElement>("studio").EnableInClassList("expanded", isExpanded);
+            expandButton?.MarkDirtyRepaint();
+            siteVolume.Resize();
+            map.MarkDirtyRepaint();
+        }
+
+        private void PaintExpandIcon(MeshGenerationContext ctx)
+        {
+            Rect r = expandButton.contentRect;
+            if (r.width < 4f || r.height < 4f)
+                return;
+            float s = Mathf.Min(r.width, r.height) * 0.52f;
+            float x0 = r.center.x - s * 0.5f;
+            float y0 = r.center.y - s * 0.5f;
+            float x1 = r.center.x + s * 0.5f;
+            float y1 = r.center.y + s * 0.5f;
+            float head = s * 0.42f;
+
+            Painter2D pen = ctx.painter2D;
+            pen.strokeColor = new Color32(36, 49, 79, 255);
+            pen.lineWidth = 1.6f;
+            pen.lineCap = LineCap.Round;
+            pen.lineJoin = LineJoin.Round;
+
+            if (!isExpanded)
+            {
+                pen.BeginPath();
+                pen.MoveTo(new Vector2(x1 - head, y0));
+                pen.LineTo(new Vector2(x1, y0));
+                pen.LineTo(new Vector2(x1, y0 + head));
+                pen.MoveTo(new Vector2(x1, y0));
+                pen.LineTo(new Vector2(r.center.x + 1.5f, r.center.y - 1.5f));
+
+                pen.MoveTo(new Vector2(x0 + head, y1));
+                pen.LineTo(new Vector2(x0, y1));
+                pen.LineTo(new Vector2(x0, y1 - head));
+                pen.MoveTo(new Vector2(x0, y1));
+                pen.LineTo(new Vector2(r.center.x - 1.5f, r.center.y + 1.5f));
+                pen.Stroke();
+            }
+            else
+            {
+                float cx = r.center.x;
+                float cy = r.center.y;
+                pen.BeginPath();
+                pen.MoveTo(new Vector2(x1, y0));
+                pen.LineTo(new Vector2(cx + 1.5f, cy - 1.5f));
+                pen.MoveTo(new Vector2(cx + 1.5f + head, cy - 1.5f));
+                pen.LineTo(new Vector2(cx + 1.5f, cy - 1.5f));
+                pen.LineTo(new Vector2(cx + 1.5f, cy - 1.5f - head));
+
+                pen.MoveTo(new Vector2(x0, y1));
+                pen.LineTo(new Vector2(cx - 1.5f, cy + 1.5f));
+                pen.MoveTo(new Vector2(cx - 1.5f - head, cy + 1.5f));
+                pen.LineTo(new Vector2(cx - 1.5f, cy + 1.5f));
+                pen.LineTo(new Vector2(cx - 1.5f, cy + 1.5f + head));
+                pen.Stroke();
+            }
         }
 
         private void OnDestroy() => siteVolume?.ReleaseTexture();
