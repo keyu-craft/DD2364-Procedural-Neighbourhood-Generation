@@ -7,8 +7,8 @@ namespace NeighbourhoodStudio
 {
     internal sealed class RoadLayout
     {
-        public const float Width = 500f;
-        public const float Depth = 400f;
+        public static float Width = 300f;
+        public static float Depth = 200f;
         public const float MinimumLength = 3f;
         public const string PresetBranches = "50, 45, 90\n125, 45, -90\n200, 45, -90";
         public const string ExamplePolyline = "50, 52\n250, 52\n50, 148\n250, 148";
@@ -57,22 +57,25 @@ namespace NeighbourhoodStudio
             }
 
             float mainLength = Length(layout.Main);
-            foreach (float[] row in NumberRows(branches, 3, "First-level branch"))
+            foreach (float[] row in NumberRows(branches, 3, "Additional main road"))
             {
-                int number = layout.Branches.Count + 1;
+                if (layout.AdditionalMain.Count >= 2)
+                    throw new FormatException("Enter up to 2 additional main roads (max 3 total).");
+
+                int number = layout.AdditionalMain.Count + 2;
                 float distance = row[0];
                 float branchLength = row[1];
                 float angleDegrees = row[2];
                 if (distance < 0f || distance > mainLength || branchLength < MinimumLength ||
                     Mathf.Abs(angleDegrees) > 180f || Mathf.Abs(Mathf.Sin(angleDegrees * Mathf.Deg2Rad)) < 0.0001f)
-                    throw new FormatException($"Branch {number} needs a start on the main road, a length of at least 3 m and a non-parallel angle.");
+                    throw new FormatException($"Main road {number} needs a start on road 1, length >= 3 m and non-parallel angle.");
 
                 var (start, tangent) = PointAlong(layout.Main, distance);
                 float heading = Mathf.Atan2(tangent.y, tangent.x) * Mathf.Rad2Deg + angleDegrees;
                 Vector2 end = start + Direction(heading) * branchLength;
                 if (!Inside(end))
-                    throw new FormatException($"Branch {number} must fit inside the site.");
-                layout.Branches.Add(new List<Vector2> { start, end });
+                    throw new FormatException($"Main road {number} must fit inside the site.");
+                layout.AdditionalMain.Add(new List<Vector2> { start, end });
             }
             return layout;
         }

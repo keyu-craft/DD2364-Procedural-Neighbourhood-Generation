@@ -21,15 +21,29 @@
                         <ui:Button name="generate" text="Generate" class="primary" />
                     </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:VisualElement name="map" class="map" />
-                <ui:Label name="status" text=" " class="status" />
-                <ui:VisualElement class="map-footer">
+                <ui:VisualElement name="map" class="map">
+                    <ui:Button name="expand" text="" tooltip="Toggle fullscreen map" class="expand-btn" />
+                </ui:VisualElement>
+                <ui:VisualElement class="map-meta">
                     <ui:VisualElement class="legend">
                         <ui:Label text="● Main road" class="main-key" />
-                        <ui:Label text="● First-level branch" class="branch-key" />
-                        <ui:Label text="● Second-level branch" class="secondary-key" />
+                        <ui:Label text="● Generated street" class="secondary-key" />
                         <ui:Label text="■ Building" class="building-key" />
                     </ui:VisualElement>
+                    <ui:Label name="status" text=" " class="status" />
+                </ui:VisualElement>
+                <ui:VisualElement class="map-toolbar">
+                    <ui:VisualElement class="site-size-bar">
+                        <ui:VisualElement class="site-size-item">
+                            <ui:Label name="site-width-label" class="size-label" />
+                            <ui:SliderInt name="site-width" low-value="100" high-value="500" value="300" show-input-field="true" class="size-slider" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="site-size-item">
+                            <ui:Label name="site-depth-label" class="size-label" />
+                            <ui:SliderInt name="site-depth" low-value="100" high-value="500" value="200" show-input-field="true" class="size-slider" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="toolbar-divider" />
                     <ui:VisualElement class="row">
                         <ui:Button name="example" text="Load example" />
                         <ui:Button name="undo" text="Undo stroke" />
@@ -37,14 +51,14 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:ScrollView class="card settings">
+            <ui:ScrollView class="card settings" mode="Vertical" horizontal-scroller-visibility="Hidden">
                 <ui:Label text="Generation settings" class="heading" />
                 <ui:VisualElement name="road-fields" class="road-fields">
                     <ui:VisualElement class="section-title">
-                        <ui:Label text="Road geometry" class="subheading" />
-                        <ui:Button name="restore" text="Restore preset" />
+                        <ui:Label text="Main roads (1–3)" class="subheading" />
+                        <ui:Button name="restore" text="Reset" class="compact-btn" />
                     </ui:VisualElement>
-                    <ui:DropdownField name="shape" label="Main road shape" class="field" />
+                    <ui:DropdownField name="shape" label="Road shape" class="field" />
                     <ui:VisualElement name="straight-fields">
                         <ui:FloatField name="centre-x" label="Centre X (m)" is-delayed="true" class="field" />
                         <ui:FloatField name="centre-z" label="Centre Z (m)" is-delayed="true" class="field" />
@@ -52,12 +66,12 @@
                         <ui:FloatField name="angle" label="Angle (°)" is-delayed="true" class="field" />
                     </ui:VisualElement>
                     <ui:VisualElement name="polyline-fields">
-                        <ui:Label text="Main road points" class="field-note" />
-                        <ui:Label text="One X, Z pair per line, in road order." class="muted note" />
+                        <ui:Label text="Main road 1 points" class="field-note" />
+                        <ui:Label text="X, Z per line (in road order)." class="muted note" />
                         <ui:TextField name="points" multiline="true" class="coordinates" />
                     </ui:VisualElement>
-                    <ui:Label text="First-level branches" class="field-note" />
-                    <ui:Label text="One start distance (m), length (m), angle (°) per line." class="muted note" />
+                    <ui:Label text="Additional main roads (max 2)" class="field-note" />
+                    <ui:Label text="Distance (m), length (m), angle (°) per line." class="muted note" />
                     <ui:TextField name="branches" multiline="true" class="coordinates" />
                     <ui:Label name="road-error" class="error" />
                 </ui:VisualElement>

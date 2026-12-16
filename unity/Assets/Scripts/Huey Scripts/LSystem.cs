@@ -23,8 +23,10 @@ namespace NeighbourhoodStudio
         }
 
         public static RoadGraph Generate(RoadLayout layout, int seed, float density = 0.2f, float maxRoadLength = 40f,
-            float siteWidth = RoadLayout.Width, float siteDepth = RoadLayout.Depth)
+            float siteWidth = -1f, float siteDepth = -1f)
         {
+            if (siteWidth <= 0f) siteWidth = RoadLayout.Width;
+            if (siteDepth <= 0f) siteDepth = RoadLayout.Depth;
             float blockSize = Mathf.Lerp(MaxBlockSize, MinBlockSize, density);
             var site = new Vector2(siteWidth, siteDepth);
 
